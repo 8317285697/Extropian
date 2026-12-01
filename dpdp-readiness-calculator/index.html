@@ -1,0 +1,981 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DPDP Readiness Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--boot-bg:#eef1f6;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --boot-bg:#0b1020; color-scheme:dark; } }
+:root[data-theme="dark"]{ --boot-bg:#0b1020; color-scheme:dark; }
+html,body{ background:var(--boot-bg); }
+</style>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useMemo } = React;
+const {
+  ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2, CircleDashed, XCircle,
+  ChevronDown, ChevronRight, ChevronLeft, Copy, Printer, Scale, FileText, Lock,
+  Bell, Trash2, FileSignature, Baby, Users, Languages, MousePointerClick, Globe2,
+  Server, Building2, ClipboardCheck, RotateCcw, Info, Gauge, Clock, ListChecks,
+  Landmark, HeartPulse, GraduationCap, UtensilsCrossed, ShoppingCart, Cloud, Check,
+  Sparkles, MinusCircle,
+} = new Proxy(LucideReact, { get: (t, k) => t[k] || t.Circle });
+
+/* ------------------------------------------------------------------ */
+/*  Design tokens + print rules (self-contained, works in both themes) */
+/* ------------------------------------------------------------------ */
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+/* Layout: one centred working column, stage stepper on top, dark brief header band */
+:root{
+  --bg:#eef1f6; --card:#ffffff; --fg:#0f172a; --muted:#55607a; --line:#dde3ec; --soft:#f5f7fb;
+  --accent:#4f46e5; --accent-soft:#eef0ff;
+  --ok:#047857; --ok-soft:#e6f6ef; --warn:#b45309; --warn-soft:#fdf3e1; --bad:#be123c; --bad-soft:#fde8ee;
+  --display:'Newsreader', Georgia, 'Times New Roman', serif;
+  --body:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0b1020; --card:#131a2e; --fg:#e7ebf5; --muted:#9aa5bf; --line:#26304a; --soft:#182039;
+  --accent:#8b8cff; --accent-soft:#1f2350;
+  --ok:#34d399; --ok-soft:#0f2e25; --warn:#fbbf24; --warn-soft:#33270d; --bad:#fb7185; --bad-soft:#3a1420;
+  color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0b1020; --card:#131a2e; --fg:#e7ebf5; --muted:#9aa5bf; --line:#26304a; --soft:#182039;
+  --accent:#8b8cff; --accent-soft:#1f2350;
+  --ok:#34d399; --ok-soft:#0f2e25; --warn:#fbbf24; --warn-soft:#33270d; --bad:#fb7185; --bad-soft:#3a1420;
+  color-scheme:dark; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); }
+.ex-root{ font-family:var(--body); color:var(--fg); background:var(--bg); min-height:100%; }
+.ex-display{ font-family:var(--display); letter-spacing:-0.01em; text-wrap:balance; }
+.ex-mono{ font-family:var(--mono); }
+.ex-num{ font-variant-numeric:tabular-nums; }
+.ex-gutter{ padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+.ex-label{ text-transform:uppercase; letter-spacing:0.08em; font-size:11px; font-weight:600; color:var(--muted); }
+.ex-focus:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.print-only{ display:none; }
+@media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
+@media print{
+  :root, :root[data-theme="dark"]{
+    --bg:#ffffff; --card:#ffffff; --fg:#0f172a; --muted:#4b5563; --line:#cbd5e1; --soft:#f8fafc;
+    --accent:#4338ca; --accent-soft:#eef0ff; --ok:#047857; --ok-soft:#e6f6ef; --warn:#b45309; --warn-soft:#fdf3e1; --bad:#be123c; --bad-soft:#fde8ee;
+    color-scheme:light; }
+  .no-print{ display:none !important; }
+  .print-only{ display:block !important; }
+  .ex-card{ box-shadow:none !important; break-inside:avoid; }
+  body, .ex-root{ background:#fff !important; }
+  @page{ margin:16mm 14mm; }
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/*  Reference data                                                     */
+/* ------------------------------------------------------------------ */
+const SECTORS = [
+  { id: "ecom", label: "E-commerce / Retail", icon: ShoppingCart, note: "Large customer bases and marketing tools usually mean many processors and frequent consent prompts. Rule 8 sets fixed erasure periods for large e-commerce platforms." },
+  { id: "fintech", label: "FinTech", icon: Landmark, note: "RBI directions (e.g. payment data storage in India, KYC, digital lending) apply alongside DPDP. Section 16(2) keeps stricter sectoral rules on cross-border transfer in force." },
+  { id: "health", label: "HealthTech", icon: HeartPulse, note: "Health data is highly sensitive. Expect closer scrutiny on security safeguards and breach handling; check the Telemedicine Practice Guidelines and any ABDM obligations too." },
+  { id: "edtech", label: "EdTech", icon: GraduationCap, note: "Most learners are under 18, so Section 9 (verifiable parental consent, no tracking or targeted ads) is usually the highest-risk area." },
+  { id: "saas", label: "SaaS / B2B", icon: Cloud, note: "You are often a Data Processor for clients and a Data Fiduciary for your own users. Map both roles and align your DPA templates." },
+  { id: "hosp", label: "Hospitality / Brick-and-mortar", icon: UtensilsCrossed, note: "POS, Wi-Fi sign-ins, loyalty programmes, WhatsApp marketing and CCTV all collect digital personal data. Notice at the counter and vendor contracts are common gaps." },
+];
+
+const VOLUMES = [
+  { id: "v1", label: "Under 10,000" },
+  { id: "v2", label: "10,000 – 1 lakh" },
+  { id: "v3", label: "1 – 10 lakh" },
+  { id: "v4", label: "Over 10 lakh" },
+];
+
+const ANSWER = {
+  C: { label: "Compliant", pts: 10, tone: "ok", icon: CheckCircle2 },
+  P: { label: "Partial / In progress", pts: 5, tone: "warn", icon: CircleDashed },
+  N: { label: "Non-compliant / Unaware", pts: 0, tone: "bad", icon: XCircle },
+};
+
+const PRIORITY = {
+  P0: { label: "P0 · Immediate technical & security fixes", window: "Days 1–10", tone: "bad" },
+  P1: { label: "P1 · UX & consent flows", window: "Days 11–20", tone: "warn" },
+  P2: { label: "P2 · Contracts & policy documentation", window: "Days 21–30", tone: "accent" },
+};
+
+const QUESTIONS = [
+  {
+    id: "q1", short: "Itemised notice", section: "Sec 5", icon: FileText, priority: "P1", tier: "other",
+    q: "Before or when you collect personal data, do you show people a clear notice listing what data you collect and exactly why?",
+    law: "Section 5(1): every request for consent must come with, or be preceded by, a notice telling the Data Principal what personal data will be processed and for what purpose, how to withdraw consent and seek grievance redressal, and how to complain to the Data Protection Board. Rule 3 of the DPDP Rules, 2025 requires the notice to be understandable on its own and to give an itemised description of the data and each specified purpose.",
+    fix: "Publish an itemised notice listing each data field, its purpose, how long you keep it, the withdrawal link and the complaint route to the Board. Show it at every collection point: sign-up, checkout, forms, POS and Wi-Fi login.",
+  },
+  {
+    id: "q2", short: "Valid consent", section: "Sec 6(1)", icon: MousePointerClick, priority: "P1", tier: "other",
+    q: "Do people actively opt in (no pre-ticked boxes), and do you ask only for the data your core service needs?",
+    law: "Section 6(1): consent must be free, specific, informed, unconditional and unambiguous, given by a clear affirmative action, and limited to the personal data necessary for the specified purpose. Section 6(2): any part of a consent that infringes the Act or Rules is invalid to that extent.",
+    fix: "Remove pre-ticked boxes. Split consent by purpose (service, marketing, analytics). Stop collecting fields the core service does not need. Log every consent with a timestamp and the notice version shown.",
+  },
+  {
+    id: "q3", short: "Eighth Schedule languages", section: "Sec 5(3) & 6(3)", icon: Languages, priority: "P1", tier: "other",
+    q: "Can people read your notice and consent request in English or an Indian language of their choice from the Eighth Schedule?",
+    law: "Section 5(3): the Data Principal must have the option to access the notice in English or any language specified in the Eighth Schedule to the Constitution. Section 6(3): every request for consent must likewise be available in English or any Eighth Schedule language.",
+    fix: "Add a language switcher to notice and consent screens. Start with English plus the main languages of your users (for example Marathi and Hindi) and have a qualified person review each translation.",
+  },
+  {
+    id: "q4", short: "Easy withdrawal", section: "Sec 6(4)", icon: RotateCcw, priority: "P1", tier: "other",
+    q: "Can people withdraw consent as easily as they gave it, ideally in one click?",
+    law: "Section 6(4): the Data Principal may withdraw consent at any time, and the ease of doing so must be comparable to the ease with which consent was given. Section 6(6): after withdrawal, the Data Fiduciary must within a reasonable time stop processing, and make its Data Processors stop, unless processing without consent is required or authorised by law.",
+    fix: "Add a one-click 'Withdraw consent' and unsubscribe option in account settings, emails, WhatsApp and the app. Push each withdrawal to every processor and marketing tool, and keep a log.",
+  },
+  {
+    id: "q5", short: "Security safeguards", section: "Sec 8(5)", icon: Lock, priority: "P0", tier: "security",
+    q: "Is personal data protected with encryption, access controls and access logs so that a breach is unlikely?",
+    law: "Section 8(5): a Data Fiduciary must protect personal data in its possession or control, including data processed by its Data Processors, by taking reasonable security safeguards to prevent a personal data breach. Rule 6 of the DPDP Rules, 2025 sets minimum measures such as encryption, obfuscation or masking, access control, logging and monitoring, backups, and keeping logs for at least one year.",
+    fix: "Encrypt data at rest and in transit. Enforce role-based access and multi-factor login for admin, POS and CRM accounts. Turn on access logs and keep them for at least a year. Take and test backups, patch regularly and review vendor security.",
+  },
+  {
+    id: "q6", short: "Breach notification", section: "Sec 8(6)", icon: Bell, priority: "P0", tier: "breach",
+    q: "If a data breach happens tomorrow, are you ready to inform the Data Protection Board and every affected person?",
+    law: "Section 8(6): in the event of a personal data breach, the Data Fiduciary must give intimation to the Board and to each affected Data Principal. Rule 7 of the DPDP Rules, 2025 requires intimation without delay and a detailed report to the Board within 72 hours of becoming aware, unless the Board allows longer. Separately, CERT-In Directions (2022) require reporting of specified cyber incidents within 6 hours.",
+    fix: "Write a one-page breach response plan: who decides, a 72-hour Board report template, a plain-language notice template for affected users, and the CERT-In 6-hour reporting contact. Run a tabletop drill with your team and vendors.",
+  },
+  {
+    id: "q7", short: "Erasure & retention", section: "Sec 8(7)", icon: Trash2, priority: "P0", tier: "other",
+    q: "Do you automatically delete personal data once its purpose is over or consent is withdrawn?",
+    law: "Section 8(7): unless retention is necessary to comply with law, the Data Fiduciary must erase personal data, and make its Data Processors erase it, when the Data Principal withdraws consent or as soon as it is reasonable to assume the specified purpose is no longer being served. Rule 8 of the DPDP Rules, 2025 fixes time periods for certain classes of large platforms and requires 48 hours' prior notice before erasure.",
+    fix: "Set a retention schedule for each data type (orders, leads, CCTV, KYC). Automate deletion jobs, keep only what tax and other laws require, and instruct every processor to delete in step.",
+  },
+  {
+    id: "q8", short: "Processor contracts", section: "Sec 8(2)", icon: FileSignature, priority: "P2", tier: "other", naIf: "noProcessors",
+    q: "Do you have written contracts with every vendor that handles personal data for you (cloud, POS, CRM, payment and marketing tools)?",
+    law: "Section 8(2): a Data Fiduciary may engage, appoint or involve a Data Processor to process personal data on its behalf only under a valid contract. Section 8(1): the Data Fiduciary stays responsible for compliance, including for processing carried out by its Data Processors.",
+    fix: "List every vendor that touches personal data. Sign a Data Processing Agreement with each, covering purpose limits, security, breach notice to you, sub-processors, deletion or return of data, and audit rights.",
+  },
+  {
+    id: "q9", short: "Children's data", section: "Sec 9", icon: Baby, priority: "P1", tier: "children", naIf: "noChildren",
+    q: "For users under 18, do you take verifiable parental consent and avoid all tracking, behavioural monitoring and targeted ads?",
+    law: "Section 9(1): before processing a child's personal data (a child is under 18), the Data Fiduciary must obtain verifiable consent of the parent or lawful guardian. Section 9(2): no processing likely to harm a child's well-being. Section 9(3): no tracking, behavioural monitoring or targeted advertising directed at children. Rule 10 of the DPDP Rules, 2025 explains how verifiable consent is checked; limited exemptions exist under Section 9(4)–(5) and the Rules.",
+    fix: "Add age gating. Build a verifiable parental consent flow (for example using an existing verified identity or a DigiLocker-based token). Switch off ad tracking, behavioural analytics and targeted ads for every under-18 account.",
+  },
+  {
+    id: "q10", short: "Rights & grievances", section: "Sec 8(9)–(10), 11–14", icon: Users, priority: "P2", tier: "other",
+    q: "Have you published a privacy contact (DPO or grievance officer) and do you have a working process for access, correction, erasure and nomination requests?",
+    law: "Section 8(9): publish the business contact details of a Data Protection Officer (mandatory for Significant Data Fiduciaries) or a person who can answer questions about processing. Section 8(10): set up an effective grievance redressal mechanism. Sections 11–14 give Data Principals the rights to information, correction, completion, updating and erasure, grievance redressal, and nomination. Under Section 13(3), people must use your grievance channel before approaching the Board.",
+    fix: "Publish a privacy contact (role, email, phone) on the website, app and at the counter. Create a simple request form for access, correction, erasure and nomination, and track every request against an internal response deadline.",
+  },
+];
+
+const TIERS = [
+  { id: "security", label: "Failure to take reasonable security safeguards to prevent a breach", ref: "Sec 8(5) · Schedule item 1", amount: "₹250 crore" },
+  { id: "breach", label: "Failure to notify the Board or affected users of a breach", ref: "Sec 8(6) · Schedule item 2", amount: "₹200 crore" },
+  { id: "children", label: "Non-fulfilment of additional obligations for children", ref: "Sec 9 · Schedule item 3", amount: "₹200 crore" },
+  { id: "other", label: "Breach of any other provision of the Act or Rules", ref: "Schedule item 7", amount: "₹50 crore" },
+];
+
+const SAMPLE = {
+  profile: { sector: "hosp", volume: "v2", children: false, processors: true, crossBorder: false },
+  answers: { q1: "P", q2: "N", q3: "N", q4: "P", q5: "P", q6: "N", q7: "N", q8: "N", q10: "P" },
+};
+
+const DISCLAIMER =
+  "Extropian educational disclaimer: this calculator is a self-assessment and awareness tool based on the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025. It is not legal advice, a legal opinion or a certification of compliance, and does not create an advocate–client relationship. Penalty figures are statutory maximums under the Schedule to the Act, not predictions. Laws, Rules and Board practice may change; consult a qualified advocate before acting.";
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                            */
+/* ------------------------------------------------------------------ */
+const toneClass = {
+  ok: "text-[var(--ok)] bg-[var(--ok-soft)] border-[var(--ok)]",
+  warn: "text-[var(--warn)] bg-[var(--warn-soft)] border-[var(--warn)]",
+  bad: "text-[var(--bad)] bg-[var(--bad-soft)] border-[var(--bad)]",
+  accent: "text-[var(--accent)] bg-[var(--accent-soft)] border-[var(--accent)]",
+  muted: "text-[var(--muted)] bg-[var(--soft)] border-[var(--line)]",
+};
+
+function isNA(q, profile) {
+  if (q.naIf === "noChildren") return !profile.children;
+  if (q.naIf === "noProcessors") return !profile.processors;
+  return false;
+}
+
+function bandFor(score) {
+  if (score <= 40) return { label: "Critical Exposure", tone: "bad", icon: ShieldAlert, text: "Core DPDP obligations are missing. Start the P0 fixes this week." };
+  if (score <= 75) return { label: "Moderate Vulnerability", tone: "warn", icon: AlertTriangle, text: "Foundations exist but gaps remain. Close them before the compliance deadline." };
+  return { label: "Audit-Ready", tone: "ok", icon: ShieldCheck, text: "Strong position. Keep evidence of each control and review it every quarter." };
+}
+
+function todayIN() {
+  try {
+    return new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  } catch (e) {
+    return new Date().toDateString();
+  }
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (err) {
+      return false;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Small UI pieces                                                    */
+/* ------------------------------------------------------------------ */
+function Badge({ tone = "muted", children, icon: Icon }) {
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${toneClass[tone]}`}>
+      {Icon ? <Icon size={12} aria-hidden="true" /> : null}
+      {children}
+    </span>
+  );
+}
+
+function Toggle({ id, checked, onChange, label, hint, icon: Icon }) {
+  return (
+    <button
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="ex-focus flex w-full items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 text-left transition-colors hover:border-[var(--accent)]"
+    >
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--soft)] text-[var(--accent)]">
+        <Icon size={16} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{label}</span>
+        <span className="block text-xs text-[var(--muted)]">{hint}</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className={`relative mt-1 inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-[var(--accent)]" : "bg-[var(--line)]"}`}
+      >
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
+      </span>
+      <span className="sr-only">{checked ? "Yes" : "No"}</span>
+    </button>
+  );
+}
+
+function Stepper({ stage, setStage, canReport }) {
+  const steps = [
+    { n: 1, label: "Profile" },
+    { n: 2, label: "10-point audit" },
+    { n: 3, label: "Risk report" },
+  ];
+  return (
+    <ol className="no-print flex items-center gap-2" aria-label="Progress">
+      {steps.map((s, i) => {
+        const active = stage === i;
+        const done = stage > i;
+        const disabled = i === 2 && !canReport;
+        return (
+          <li key={s.n} className="flex min-w-0 flex-1 items-center gap-2">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setStage(i)}
+              aria-current={active ? "step" : undefined}
+              className={`ex-focus flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-semibold transition-colors sm:text-sm ${
+                active ? "bg-white/10 text-white" : "text-slate-300 hover:text-white"
+              } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
+            >
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                  done ? "bg-emerald-500 text-white" : active ? "bg-indigo-500 text-white" : "bg-white/10 text-slate-300"
+                }`}
+              >
+                {done ? <Check size={13} aria-hidden="true" /> : s.n}
+              </span>
+              <span className="truncate">{s.label}</span>
+            </button>
+            {i < steps.length - 1 ? <ChevronRight size={14} className="shrink-0 text-slate-500" aria-hidden="true" /> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ScoreRing({ score, tone }) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const offset = c - (Math.max(0, Math.min(100, score)) / 100) * c;
+  const color = tone === "ok" ? "var(--ok)" : tone === "warn" ? "var(--warn)" : "var(--bad)";
+  return (
+    <svg viewBox="0 0 140 140" className="h-36 w-36 shrink-0" role="img" aria-label={`Readiness score ${score} percent`}>
+      <circle cx="70" cy="70" r={r} fill="none" stroke="var(--line)" strokeWidth="12" />
+      <circle
+        cx="70" cy="70" r={r} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={offset} transform="rotate(-90 70 70)"
+        style={{ transition: "stroke-dashoffset 600ms ease" }}
+      />
+      <text x="70" y="70" textAnchor="middle" dominantBaseline="central" fill="var(--fg)" style={{ fontFamily: "var(--display)", fontSize: 34, fontWeight: 600 }}>
+        {score}%
+      </text>
+      <text x="70" y="98" textAnchor="middle" fill="var(--muted)" style={{ fontFamily: "var(--body)", fontSize: 10, letterSpacing: "0.08em" }}>
+        READINESS
+      </text>
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Stage 1                                                            */
+/* ------------------------------------------------------------------ */
+function StageProfile({ profile, setProfile, onNext, onSample }) {
+  const set = (k, v) => setProfile((p) => ({ ...p, [k]: v }));
+  const sector = SECTORS.find((s) => s.id === profile.sector);
+  return (
+    <section className="grid gap-5">
+      <div className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-sm">
+        <p className="ex-label">Stage 1 · Entity profile</p>
+        <h2 className="ex-display mt-1 text-2xl font-semibold">Tell us how your business handles personal data</h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">Four quick answers. They adjust which questions apply and which risks the report highlights.</p>
+
+        <fieldset className="mt-5">
+          <legend className="text-sm font-semibold">Industry / sector</legend>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {SECTORS.map((s) => {
+              const Icon = s.icon;
+              const on = profile.sector === s.id;
+              return (
+                <button
+                  key={s.id}
+                  id={`sector-${s.id}`}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set("sector", s.id)}
+                  className={`ex-focus flex items-center gap-3 rounded-xl border p-3 text-left text-sm font-medium transition-colors ${
+                    on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--fg)]" : "border-[var(--line)] bg-[var(--card)] hover:border-[var(--accent)]"
+                  }`}
+                >
+                  <Icon size={18} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                  <span className="min-w-0">{s.label}</span>
+                  {on ? <Check size={16} className="ml-auto shrink-0 text-[var(--accent)]" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
+          </div>
+          {sector ? (
+            <p className="mt-3 flex gap-2 rounded-lg bg-[var(--soft)] p-3 text-xs text-[var(--muted)]">
+              <Info size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              <span>{sector.note}</span>
+            </p>
+          ) : null}
+        </fieldset>
+
+        <fieldset className="mt-5">
+          <legend className="text-sm font-semibold">How many people's data do you hold? (approx. Data Principals)</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {VOLUMES.map((v) => {
+              const on = profile.volume === v.id;
+              return (
+                <button
+                  key={v.id}
+                  id={`volume-${v.id}`}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set("volume", v.id)}
+                  className={`ex-focus ex-num rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                    on ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--card)] hover:border-[var(--accent)]"
+                  }`}
+                >
+                  {v.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="mt-5 grid gap-2">
+          <p className="text-sm font-semibold">Data sensitivity</p>
+          <Toggle id="tg-children" icon={Baby} checked={profile.children} onChange={(v) => set("children", v)}
+            label="We process children's data (under 18)" hint="Students, young customers, family accounts, school or coaching records." />
+          <Toggle id="tg-processors" icon={Server} checked={profile.processors} onChange={(v) => set("processors", v)}
+            label="We use third-party Data Processors" hint="Cloud hosting, POS, CRM, payment gateway, email/WhatsApp marketing, delivery apps." />
+          <Toggle id="tg-cross" icon={Globe2} checked={profile.crossBorder} onChange={(v) => set("crossBorder", v)}
+            label="Personal data is stored or sent outside India" hint="Foreign cloud regions, overseas support teams, global SaaS tools." />
+        </div>
+      </div>
+
+      <div className="no-print flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <button type="button" onClick={onSample} className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold hover:border-[var(--accent)]">
+          <Sparkles size={16} aria-hidden="true" /> See a sample report
+        </button>
+        <button type="button" onClick={onNext} disabled={!profile.sector || !profile.volume}
+          className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+          Start the 10-point audit <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Stage 2                                                            */
+/* ------------------------------------------------------------------ */
+function QuestionCard({ q, index, value, onAnswer, na, open, onToggle }) {
+  const Icon = q.icon;
+  return (
+    <article className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-sm sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--soft)] text-[var(--accent)]">
+          <Icon size={18} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="ex-mono ex-num text-xs text-[var(--muted)]">{String(index + 1).padStart(2, "0")}</span>
+            <h3 className="text-sm font-semibold">{q.short}</h3>
+            <Badge tone="accent">{q.section}</Badge>
+            {na ? <Badge tone="muted" icon={MinusCircle}>N/A · full score</Badge> : null}
+          </div>
+          <p className="mt-1.5 text-[15px] leading-relaxed">{q.q}</p>
+        </div>
+      </div>
+
+      {na ? (
+        <p className="mt-3 rounded-lg bg-[var(--soft)] p-3 text-xs text-[var(--muted)]">
+          Not applicable based on your Stage 1 profile, so it scores the full 10 points. Change the profile if this is wrong.
+        </p>
+      ) : (
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={q.short}>
+          {Object.entries(ANSWER).map(([key, a]) => {
+            const on = value === key;
+            const AIcon = a.icon;
+            return (
+              <button
+                key={key}
+                id={`${q.id}-${key}`}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onAnswer(q.id, key)}
+                className={`ex-focus flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                  on ? toneClass[a.tone] : "border-[var(--line)] bg-[var(--card)] hover:border-[var(--accent)]"
+                }`}
+              >
+                <AIcon size={16} className="shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1">{a.label}</span>
+                <span className="ex-mono ex-num text-xs opacity-80">{a.pts} pts</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={`${q.id}-law`}
+        className="ex-focus mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]"
+      >
+        <Scale size={14} aria-hidden="true" /> What the law says
+        <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      <div id={`${q.id}-law`} hidden={!open} className="mt-2 rounded-lg border-l-2 border-[var(--accent)] bg-[var(--soft)] p-3 text-xs leading-relaxed text-[var(--muted)]">
+        {q.law}
+      </div>
+    </article>
+  );
+}
+
+function StageAudit({ profile, answers, setAnswer, openTip, setOpenTip, onBack, onNext, answeredCount, applicableCount }) {
+  const done = answeredCount >= applicableCount;
+  return (
+    <section className="grid gap-4">
+      <div className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-sm">
+        <p className="ex-label">Stage 2 · Statutory audit</p>
+        <h2 className="ex-display mt-1 text-2xl font-semibold">Ten checks mapped to the DPDP Act, 2023</h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">Answer what is true today, not what is planned. Partial means work has started but is not complete everywhere.</p>
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+            <span>Answered</span>
+            <span className="ex-num font-semibold text-[var(--fg)]">{answeredCount} / {applicableCount}</span>
+          </div>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-[var(--line)]">
+            <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${applicableCount ? (answeredCount / applicableCount) * 100 : 100}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {QUESTIONS.map((q, i) => (
+        <QuestionCard
+          key={q.id}
+          q={q}
+          index={i}
+          value={answers[q.id]}
+          na={isNA(q, profile)}
+          onAnswer={setAnswer}
+          open={openTip === q.id}
+          onToggle={() => setOpenTip(openTip === q.id ? null : q.id)}
+        />
+      ))}
+
+      <div className="no-print sticky bottom-0 -mx-1 flex flex-col-reverse gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between"
+        style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}>
+        <button type="button" onClick={onBack} className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-semibold hover:border-[var(--accent)]">
+          <ChevronLeft size={16} aria-hidden="true" /> Back to profile
+        </button>
+        <div className="flex flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-3">
+          {!done ? <span className="text-center text-xs text-[var(--muted)]">{applicableCount - answeredCount} question(s) left</span> : null}
+          <button type="button" onClick={onNext} disabled={!done}
+            className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+            Generate risk report <Gauge size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Stage 3                                                            */
+/* ------------------------------------------------------------------ */
+function StageReport({ profile, answers, result, onBack, onRestart, canPrint }) {
+  const [copied, setCopied] = useState("");
+  const band = bandFor(result.score);
+  const BandIcon = band.icon;
+  const sector = SECTORS.find((s) => s.id === profile.sector);
+  const volume = VOLUMES.find((v) => v.id === profile.volume);
+
+  const handleCopy = async () => {
+    const ok = await copyText(result.markdown);
+    setCopied(ok ? "Audit report copied as Markdown" : "Copy was blocked. Select the report text below and copy it manually.");
+    window.setTimeout(() => setCopied(""), 4000);
+  };
+
+  return (
+    <section className="grid gap-5">
+      {/* Print header */}
+      <div className="print-only">
+        <p className="ex-label">Extropian · DPDP compliance brief</p>
+        <h1 className="ex-display text-3xl font-semibold">DPDP Act 2023 Readiness & Risk Report</h1>
+        <p className="text-sm">Prepared on {todayIN()} · Sector: {sector ? sector.label : "—"} · Data Principals: {volume ? volume.label : "—"}</p>
+        <hr className="my-3 border-[var(--line)]" />
+      </div>
+
+      {/* Score */}
+      <div className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-sm">
+        <p className="ex-label">Stage 3 · Executive dashboard</p>
+        <div className="mt-3 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+          <ScoreRing score={result.score} tone={band.tone} />
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <Badge tone={band.tone} icon={BandIcon}>{band.label}</Badge>
+            <h2 className="ex-display mt-2 text-2xl font-semibold">{band.text}</h2>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {[
+                { k: "C", n: result.counts.C, tone: "ok" },
+                { k: "P", n: result.counts.P, tone: "warn" },
+                { k: "N", n: result.counts.N, tone: "bad" },
+              ].map((c) => (
+                <div key={c.k} className={`rounded-xl border p-2 ${toneClass[c.tone]}`}>
+                  <div className="ex-num ex-display text-2xl font-semibold">{c.n}</div>
+                  <div className="text-[11px] font-semibold">{ANSWER[c.k].label.split(" / ")[0]}</div>
+                </div>
+              ))}
+            </div>
+            {result.counts.NA ? <p className="mt-2 text-xs text-[var(--muted)]">{result.counts.NA} check(s) marked not applicable and scored in full.</p> : null}
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-3 overflow-hidden rounded-lg text-[11px] font-semibold">
+          <div className={`px-2 py-1.5 ${result.score <= 40 ? "bg-[var(--bad)] text-white" : "bg-[var(--bad-soft)] text-[var(--bad)]"}`}>0–40 Critical</div>
+          <div className={`px-2 py-1.5 text-center ${result.score > 40 && result.score <= 75 ? "bg-[var(--warn)] text-white" : "bg-[var(--warn-soft)] text-[var(--warn)]"}`}>41–75 Moderate</div>
+          <div className={`px-2 py-1.5 text-right ${result.score > 75 ? "bg-[var(--ok)] text-white" : "bg-[var(--ok-soft)] text-[var(--ok)]"}`}>76–100 Audit-ready</div>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="no-print flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button type="button" onClick={handleCopy} className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+          <Copy size={16} aria-hidden="true" /> Copy Markdown Audit Report
+        </button>
+        {canPrint ? (
+          <button type="button" onClick={() => window.print()} className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold hover:border-[var(--accent)]">
+            <Printer size={16} aria-hidden="true" /> Print / Save as PDF
+          </button>
+        ) : null}
+        <button type="button" onClick={onBack} className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold hover:border-[var(--accent)]">
+          <ChevronLeft size={16} aria-hidden="true" /> Edit answers
+        </button>
+        <button type="button" onClick={onRestart} className="ex-focus inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold hover:border-[var(--accent)]">
+          <RotateCcw size={16} aria-hidden="true" /> Start over
+        </button>
+      </div>
+      <p className="no-print min-h-[1.25rem] text-sm font-medium text-[var(--ok)]" role="status" aria-live="polite">{copied}</p>
+
+      {/* Penalty matrix */}
+      <div className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <Scale size={18} className="text-[var(--accent)]" aria-hidden="true" />
+          <h3 className="ex-display text-xl font-semibold">Statutory penalty exposure matrix</h3>
+        </div>
+        <p className="mt-1 text-xs text-[var(--muted)]">Schedule to the DPDP Act, 2023 · maximum penalty per instance. Highlighted tiers are triggered by your non-compliant answers.</p>
+        <div className="mt-4 grid gap-2">
+          {TIERS.map((t) => {
+            const st = result.tiers[t.id];
+            const tone = st.status === "exposed" ? "bad" : st.status === "watch" ? "warn" : st.status === "na" ? "muted" : "ok";
+            const label = st.status === "exposed" ? "Exposed" : st.status === "watch" ? "Watch · partial" : st.status === "na" ? "Not applicable" : "Clear";
+            return (
+              <div key={t.id} className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center ${st.status === "exposed" ? "border-[var(--bad)] bg-[var(--bad-soft)]" : "border-[var(--line)]"}`}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">{t.label}</p>
+                  <p className="ex-mono text-[11px] text-[var(--muted)]">{t.ref}{st.from.length ? ` · triggered by ${st.from.join(", ")}` : ""}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3 sm:justify-end">
+                  <span className="ex-display ex-num whitespace-nowrap text-lg font-semibold">Up to {t.amount}</span>
+                  <Badge tone={tone}>{label}</Badge>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-4 flex gap-2 rounded-lg bg-[var(--soft)] p-3 text-xs leading-relaxed text-[var(--muted)]">
+          <Info size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+          <span>
+            These are ceilings, not fines you will automatically pay. Under Section 33(2), the Data Protection Board must weigh the nature, gravity and duration of the breach, the type of personal data affected, whether it was repeated, any gain made or loss avoided, the steps taken to mitigate it and how quickly, whether the penalty is proportionate, and its likely impact on the business. For MSMEs and startups, documented good-faith remediation started today carries real weight.
+          </span>
+        </p>
+      </div>
+
+      {/* Context flags */}
+      {result.flags.length ? (
+        <div className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-sm">
+          <div className="flex items-center gap-2">
+            <Building2 size={18} className="text-[var(--accent)]" aria-hidden="true" />
+            <h3 className="ex-display text-xl font-semibold">Profile-specific watch points</h3>
+          </div>
+          <ul className="mt-3 grid gap-2">
+            {result.flags.map((f) => (
+              <li key={f.title} className="rounded-lg bg-[var(--soft)] p-3 text-sm">
+                <p className="font-semibold">{f.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted)]">{f.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {/* Roadmap */}
+      <div className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <ListChecks size={18} className="text-[var(--accent)]" aria-hidden="true" />
+          <h3 className="ex-display text-xl font-semibold">Prioritised 30-day remediation roadmap</h3>
+        </div>
+        {result.gapCount === 0 ? (
+          <p className="mt-3 flex items-center gap-2 text-sm text-[var(--ok)]">
+            <CheckCircle2 size={16} aria-hidden="true" /> No gaps flagged. Keep evidence for each control and review it every quarter.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-4">
+            {Object.entries(PRIORITY).map(([pk, p]) => {
+              const items = result.roadmap[pk];
+              if (!items.length) return null;
+              return (
+                <div key={pk}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={p.tone}>{pk}</Badge>
+                    <p className="text-sm font-semibold">{p.label.split(" · ")[1]}</p>
+                    <span className="ex-mono inline-flex items-center gap-1 text-[11px] text-[var(--muted)]"><Clock size={12} aria-hidden="true" /> {p.window}</span>
+                  </div>
+                  <ul className="mt-2 grid gap-2">
+                    {items.map((it) => (
+                      <li key={it.id} className="flex gap-3 rounded-xl border border-[var(--line)] p-3">
+                        <ClipboardCheck size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold">{it.short}</p>
+                            <span className="ex-mono text-[11px] text-[var(--muted)]">{it.section}</span>
+                            <Badge tone={it.answer === "N" ? "bad" : "warn"}>{it.answer === "N" ? "Missing" : "Finish"}</Badge>
+                          </div>
+                          <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">{it.fix}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Answer register (helps print + review) */}
+      <div className="ex-card rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-sm">
+        <h3 className="ex-display text-xl font-semibold">Answer register</h3>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[480px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-[var(--line)] text-[11px] uppercase tracking-wider text-[var(--muted)]">
+                <th className="py-2 pr-3 font-semibold">#</th>
+                <th className="py-2 pr-3 font-semibold">Check</th>
+                <th className="py-2 pr-3 font-semibold">Section</th>
+                <th className="py-2 pr-3 font-semibold">Status</th>
+                <th className="py-2 text-right font-semibold">Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.rows.map((r, i) => (
+                <tr key={r.id} className="border-b border-[var(--line)] last:border-0">
+                  <td className="ex-mono ex-num py-2 pr-3 text-xs text-[var(--muted)]">{String(i + 1).padStart(2, "0")}</td>
+                  <td className="py-2 pr-3">{r.short}</td>
+                  <td className="ex-mono py-2 pr-3 text-xs">{r.section}</td>
+                  <td className="py-2 pr-3">
+                    <Badge tone={r.status === "NA" ? "muted" : ANSWER[r.status].tone}>{r.status === "NA" ? "N/A" : ANSWER[r.status].label}</Badge>
+                  </td>
+                  <td className="ex-num py-2 text-right font-semibold">{r.pts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Scoring + report                                                   */
+/* ------------------------------------------------------------------ */
+function computeResult(profile, answers) {
+  const counts = { C: 0, P: 0, N: 0, NA: 0 };
+  const rows = [];
+  const roadmap = { P0: [], P1: [], P2: [] };
+  const tiers = {
+    security: { status: "clear", from: [] },
+    breach: { status: "clear", from: [] },
+    children: { status: profile.children ? "clear" : "na", from: [] },
+    other: { status: "clear", from: [] },
+  };
+  let score = 0;
+
+  QUESTIONS.forEach((q, i) => {
+    const label = `Q${i + 1}`;
+    if (isNA(q, profile)) {
+      counts.NA += 1;
+      score += 10;
+      rows.push({ id: q.id, short: q.short, section: q.section, status: "NA", pts: 10 });
+      return;
+    }
+    const a = answers[q.id] || "N";
+    counts[a] += 1;
+    score += ANSWER[a].pts;
+    rows.push({ id: q.id, short: q.short, section: q.section, status: a, pts: ANSWER[a].pts });
+    if (a !== "C") roadmap[q.priority].push({ ...q, answer: a });
+    const t = tiers[q.tier];
+    if (a === "N") {
+      t.status = "exposed";
+      t.from.push(label);
+    } else if (a === "P" && t.status === "clear") {
+      t.status = "watch";
+      t.from.push(label);
+    } else if (a === "P" && t.status === "watch") {
+      t.from.push(label);
+    }
+  });
+
+  Object.keys(roadmap).forEach((k) => roadmap[k].sort((x, y) => (x.answer === "N" ? -1 : 1) - (y.answer === "N" ? -1 : 1)));
+
+  const flags = [];
+  const sector = SECTORS.find((s) => s.id === profile.sector);
+  if (sector) flags.push({ title: `${sector.label}: sector note`, text: sector.note });
+  if (profile.crossBorder)
+    flags.push({
+      title: "Cross-border transfer (Section 16)",
+      text: "Transfers outside India are allowed unless the Central Government restricts a country by notification. Stricter sectoral rules (for example RBI payment data storage) still apply under Section 16(2). Record where data goes and which vendors host it.",
+    });
+  if (profile.volume === "v4" || (profile.volume === "v3" && (profile.children || profile.sector === "health" || profile.sector === "fintech")))
+    flags.push({
+      title: "Possible Significant Data Fiduciary (Section 10)",
+      text: "The Government may notify a fiduciary as 'Significant' based on volume and sensitivity of data and risk to Data Principals. SDFs must appoint a DPO based in India, an independent data auditor and run periodic Data Protection Impact Assessments. Breach of these duties carries up to ₹150 crore (Schedule item 4).",
+    });
+  if (profile.children)
+    flags.push({
+      title: "Children's data is in scope",
+      text: "Section 9 obligations sit in a ₹200 crore penalty tier. Treat age verification and parental consent as a launch blocker for any new feature used by minors.",
+    });
+  flags.push({
+    title: "Compliance timeline",
+    text: "The DPDP Rules, 2025 bring most obligations into force in phases, with the main compliance deadline on 13 May 2027. Check the latest notifications before relying on dates.",
+  });
+
+  const finalScore = Math.round(score);
+  const band = bandFor(finalScore);
+  const gapCount = roadmap.P0.length + roadmap.P1.length + roadmap.P2.length;
+
+  const volume = VOLUMES.find((v) => v.id === profile.volume);
+  const md = [];
+  md.push("# Extropian | DPDP Act 2023 Readiness & Risk Report");
+  md.push("");
+  md.push(`**Date:** ${todayIN()}  `);
+  md.push(`**Sector:** ${sector ? sector.label : "-"}  `);
+  md.push(`**Data Principals (approx.):** ${volume ? volume.label : "-"}  `);
+  md.push(`**Children's data:** ${profile.children ? "Yes" : "No"} · **Third-party processors:** ${profile.processors ? "Yes" : "No"} · **Data outside India:** ${profile.crossBorder ? "Yes" : "No"}`);
+  md.push("");
+  md.push(`## Overall readiness: ${finalScore}% (${band.label})`);
+  md.push(band.text);
+  md.push("");
+  md.push(`Compliant: ${counts.C} · Partial: ${counts.P} · Non-compliant: ${counts.N} · Not applicable: ${counts.NA}`);
+  md.push("");
+  md.push("## Statutory penalty exposure (Schedule, DPDP Act 2023)");
+  md.push("| Tier | Max penalty | Status |");
+  md.push("|---|---|---|");
+  TIERS.forEach((t) => {
+    const st = tiers[t.id];
+    const s = st.status === "exposed" ? `EXPOSED (${st.from.join(", ")})` : st.status === "watch" ? `Watch – partial (${st.from.join(", ")})` : st.status === "na" ? "Not applicable" : "Clear";
+    md.push(`| ${t.label} (${t.ref}) | Up to ${t.amount} | ${s} |`);
+  });
+  md.push("");
+  md.push("_Section 33(2): the Board weighs nature, gravity, duration, type of data, repetition, gain or loss, mitigation and its timeliness, proportionality and impact when fixing any penalty._");
+  md.push("");
+  md.push("## Flagged statutory gaps");
+  const gapRows = rows.filter((r) => r.status === "N" || r.status === "P");
+  if (!gapRows.length) md.push("None flagged.");
+  gapRows.forEach((r) => md.push(`- **${r.short}** (${r.section}): ${r.status === "N" ? "Non-compliant / unaware" : "Partial / in progress"}`));
+  md.push("");
+  md.push("## 30-day remediation roadmap");
+  Object.entries(PRIORITY).forEach(([pk, p]) => {
+    if (!roadmap[pk].length) return;
+    md.push(`### ${p.label} (${p.window})`);
+    roadmap[pk].forEach((it) => md.push(`- [ ] **${it.short}** (${it.section}) – ${it.fix}`));
+    md.push("");
+  });
+  if (!gapCount) md.push("No remediation items. Keep evidence and review quarterly.\n");
+  md.push("## Watch points");
+  flags.forEach((f) => md.push(`- **${f.title}:** ${f.text}`));
+  md.push("");
+  md.push("---");
+  md.push(`_${DISCLAIMER}_`);
+
+  return { score: finalScore, counts, rows, roadmap, tiers, flags, gapCount, markdown: md.join("\n") };
+}
+
+/* ------------------------------------------------------------------ */
+/*  App                                                                */
+/* ------------------------------------------------------------------ */
+const EMPTY_PROFILE = { sector: "", volume: "", children: false, processors: true, crossBorder: false };
+
+function App() {
+  const [stage, setStage] = useState(0);
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [answers, setAnswers] = useState({});
+  const [openTip, setOpenTip] = useState(null);
+
+  const canPrint = useMemo(() => {
+    try {
+      return window.self === window.top;
+    } catch (e) {
+      return false;
+    }
+  }, []);
+
+  const applicable = QUESTIONS.filter((q) => !isNA(q, profile));
+  const answeredCount = applicable.filter((q) => answers[q.id]).length;
+  const result = useMemo(() => computeResult(profile, answers), [profile, answers]);
+  const canReport = !!profile.sector && !!profile.volume && answeredCount >= applicable.length;
+
+  const go = (n) => {
+    setStage(n);
+    try {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const setAnswer = (id, v) => setAnswers((a) => ({ ...a, [id]: v }));
+
+  const loadSample = () => {
+    setProfile(SAMPLE.profile);
+    setAnswers(SAMPLE.answers);
+    go(2);
+  };
+
+  const restart = () => {
+    setProfile(EMPTY_PROFILE);
+    setAnswers({});
+    setOpenTip(null);
+    go(0);
+  };
+
+  return (
+    <div className="ex-root">
+      <style>{CSS}</style>
+
+      <header className="no-print bg-slate-900 text-white" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+        <div className="ex-gutter mx-auto max-w-4xl py-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600">
+              <ShieldCheck size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-indigo-300">Extropian</p>
+              <h1 className="ex-display text-xl font-semibold leading-tight sm:text-2xl">DPDP Act 2023 Readiness & Risk Calculator</h1>
+            </div>
+          </div>
+          <p className="mt-2 max-w-2xl text-sm text-slate-300">
+            For Indian startups, MSMEs and digital platforms. Profile your business, answer ten statutory checks, and get a scored risk report with a 30-day fix plan.
+          </p>
+          <div className="mt-4">
+            <Stepper stage={stage} setStage={go} canReport={canReport} />
+          </div>
+        </div>
+      </header>
+
+      <main className="ex-gutter mx-auto max-w-4xl py-6">
+        {stage === 0 ? (
+          <StageProfile profile={profile} setProfile={setProfile} onNext={() => go(1)} onSample={loadSample} />
+        ) : null}
+        {stage === 1 ? (
+          <StageAudit
+            profile={profile}
+            answers={answers}
+            setAnswer={setAnswer}
+            openTip={openTip}
+            setOpenTip={setOpenTip}
+            onBack={() => go(0)}
+            onNext={() => go(2)}
+            answeredCount={answeredCount}
+            applicableCount={applicable.length}
+          />
+        ) : null}
+        {stage === 2 ? (
+          <StageReport profile={profile} answers={answers} result={result} onBack={() => go(1)} onRestart={restart} canPrint={canPrint} />
+        ) : null}
+      </main>
+
+      <footer className="ex-gutter mx-auto max-w-4xl pb-8" style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom, 0px))" }}>
+        <div className="border-t border-[var(--line)] pt-4 text-xs leading-relaxed text-[var(--muted)]">
+          <p className="flex gap-2">
+            <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{DISCLAIMER}</span>
+          </p>
+          <p className="mt-2">© {new Date().getFullYear()} Extropian · Law × Technology</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+
+</body></html>

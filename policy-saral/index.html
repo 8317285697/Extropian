@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy Saral — Privacy Policy &amp; Terms in Simple Words</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1d2321; --muted:#5d6763; --line:#dfe3dc; --paper:#f7f5ef; --card:#ffffff;
+    --green:#1f5b45; --green-soft:#e6f0ea; --gold:#b88a2a;
+    --low:#2e7d4f; --low-bg:#e5f3ea; --med:#a8670e; --med-bg:#fbf0dc; --high:#b23a2e; --high-bg:#fbe6e3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Mukta",system-ui,sans-serif;font-size:17px;line-height:1.55}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:22px}
+  h1{font-family:"Fraunces",Georgia,serif;font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;letter-spacing:-.5px}
+  h1 span{color:var(--green)}
+  .tag{color:var(--muted);margin:6px 0 0;font-size:16px}
+  .by{font-size:13px;color:var(--muted);text-align:right}
+  .by b{color:var(--green)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  label.h{display:block;font-weight:700;margin-bottom:6px}
+  textarea{width:100%;min-height:220px;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:15px;resize:vertical;background:#fcfcfa}
+  textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .grow{flex:1}
+  select{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#fff}
+  button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--ink);padding:10px 18px;cursor:pointer;background:#fff;color:var(--ink)}
+  button.primary{background:var(--green);border-color:var(--green);color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .file{font-size:14px;color:var(--muted)}
+  .file input{font-size:14px}
+  .count{font-size:13px;color:var(--muted)}
+  .note{font-size:13.5px;color:var(--muted);margin-top:10px}
+  .status{margin:18px 0 0;padding:12px 14px;border-radius:10px;background:var(--green-soft);color:var(--green);display:none}
+  .status.err{background:var(--high-bg);color:var(--high)}
+  #result{margin-top:24px;display:none}
+  .verdict{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start}
+  .verdict h2{font-family:"Fraunces",Georgia,serif;margin:0 0 4px;font-size:24px}
+  .verdict p{margin:0}
+  .badge{border-radius:999px;padding:8px 16px;font-weight:700;white-space:nowrap;text-align:center}
+  .badge small{display:block;font-weight:500;font-size:12px;opacity:.85}
+  .Low{background:var(--low-bg);color:var(--low)} .Medium{background:var(--med-bg);color:var(--med)} .High{background:var(--high-bg);color:var(--high)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+  .sec h3{margin:0 0 8px;font-size:17px;display:flex;gap:8px;align-items:center}
+  .sec h3 .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--green-soft);color:var(--green);font-size:14px}
+  .sec ul{margin:0;padding-left:20px}
+  .sec li{margin:3px 0}
+  .flags{margin-top:14px;border-left:5px solid var(--high)}
+  .flags h3 .ic{background:var(--high-bg);color:var(--high)}
+  .flag{padding:8px 0;border-top:1px dashed var(--line)}
+  .flag:first-of-type{border-top:0}
+  .flag b{display:block}
+  .flag span{color:var(--muted);font-size:15px}
+  .empty{color:var(--muted);font-style:italic}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  footer{margin-top:34px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+  .unavail{display:none;background:var(--med-bg);color:var(--med);padding:12px 14px;border-radius:10px;margin-top:14px}
+  @media (max-width:560px){.verdict{grid-template-columns:1fr}.by{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Policy <span>Saral</span></h1>
+      <p class="tag">Paste any app's Privacy Policy or Terms &amp; Conditions. Understand it in simple words in 30 seconds.</p>
+    </div>
+    <div class="by">A public awareness tool by<br><b>AdvExtropian</b></div>
+  </header>
+
+  <section class="card">
+    <label class="h" for="policy">1. Paste the policy text</label>
+    <textarea id="policy" placeholder="Open the app or website → find 'Privacy Policy' or 'Terms' (usually at the bottom of the page or in Settings) → select all → copy → paste here."></textarea>
+    <div class="row">
+      <div class="file grow">or upload a .txt / .html file: <input type="file" id="file" accept=".txt,.html,.htm,.md,text/plain,text/html"></div>
+      <div class="count" id="count">0 words</div>
+    </div>
+    <div class="row">
+      <label class="h" for="lang" style="margin:0">2. Language</label>
+      <select id="lang">
+        <option value="English">English</option>
+        <option value="Hindi">हिंदी (Hindi)</option>
+        <option value="Marathi">मराठी (Marathi)</option>
+      </select>
+      <div class="grow"></div>
+      <button id="clear" type="button">Clear</button>
+      <button id="go" class="primary" type="button">Explain in simple words</button>
+    </div>
+    <p class="note">Tip: you don't need to share your name or account details. Paste only the policy text.</p>
+    <div class="unavail" id="unavail">The AI summariser isn't available in this view. Open this page while signed in to Claude to use it.</div>
+    <div class="status" id="status" role="status"></div>
+  </section>
+
+  <section id="result" aria-live="polite">
+    <div class="card verdict">
+      <div>
+        <h2 id="r-app">Summary</h2>
+        <p id="r-verdict"></p>
+      </div>
+      <div class="badge" id="r-badge"><span id="r-level"></span><small id="r-levelLabel">Privacy risk</small></div>
+    </div>
+    <p class="note" id="r-reason" style="margin:8px 4px 0"></p>
+
+    <div class="card flags sec">
+      <h3><span class="ic">!</span><span data-t="flags">Watch out (red flags)</span></h3>
+      <div id="r-flags"></div>
+    </div>
+
+    <div class="grid" id="r-grid"></div>
+
+    <div class="actions">
+      <button id="copy" type="button">Copy summary</button>
+      <button id="again" type="button">Check another policy</button>
+    </div>
+  </section>
+
+  <footer>
+    This tool gives general information to help you understand a document. It is not legal advice for your specific situation. AI can make mistakes, so check important points in the original policy. Under India's DPDP Act, 2023 you have the right to know how your data is used, to correct or erase it, to withdraw consent, and to complain to the company's grievance officer and then the Data Protection Board of India.
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_CHARS = 60000;
+let sample = null, lastResult = null, busy = false;
+
+const LABELS = {
+  English:{collected:"What data they collect",used:"What they do with it",shared:"Who they share it with",money:"Money, subscriptions & auto-renewal",rights:"Your rights",optout:"How to stop / delete",dpdp:"DPDP Act check",ask:"Questions you can ask them",flags:"Watch out (red flags)",risk:"Privacy risk",Low:"Low",Medium:"Medium",High:"High",none:"Nothing clearly mentioned in the policy.",noflags:"No major red flags found."},
+  Hindi:{collected:"वे कौन-सा डेटा लेते हैं",used:"उस डेटा का क्या करते हैं",shared:"किसके साथ शेयर करते हैं",money:"पैसा, सब्सक्रिप्शन और ऑटो-रिन्यूअल",rights:"आपके अधिकार",optout:"कैसे रोकें / डिलीट करें",dpdp:"DPDP कानून जांच",ask:"आप उनसे क्या पूछ सकते हैं",flags:"सावधान रहें (रेड फ्लैग)",risk:"प्राइवेसी जोखिम",Low:"कम",Medium:"मध्यम",High:"ज़्यादा",none:"पॉलिसी में साफ़ तौर पर कुछ नहीं लिखा।",noflags:"कोई बड़ा रेड फ्लैग नहीं मिला।"},
+  Marathi:{collected:"ते कोणता डेटा घेतात",used:"त्या डेटाचे काय करतात",shared:"कोणासोबत शेअर करतात",money:"पैसे, सबस्क्रिप्शन आणि ऑटो-रिन्यूअल",rights:"तुमचे हक्क",optout:"कसे थांबवायचे / डिलीट करायचे",dpdp:"DPDP कायदा तपासणी",ask:"तुम्ही त्यांना काय विचारू शकता",flags:"सावध राहा (रेड फ्लॅग)",risk:"प्रायव्हसी धोका",Low:"कमी",Medium:"मध्यम",High:"जास्त",none:"पॉलिसीत स्पष्टपणे काही लिहिलेले नाही.",noflags:"मोठे रेड फ्लॅग आढळले नाहीत."}
+};
+const SECTIONS = [
+  ["data_collected","collected","📋"],["how_used","used","⚙"],["shared_with","shared","↗"],
+  ["money_and_auto_renewal","money","₹"],["your_rights","rights","✓"],["how_to_stop_or_delete","optout","✕"],
+  ["dpdp_check","dpdp","§"],["questions_to_ask","ask","?"]
+];
+
+function words(t){ const m=t.trim().match(/\S+/g); return m?m.length:0; }
+function updateCount(){ const t=$("policy").value; $("count").textContent = words(t).toLocaleString()+" words" + (t.length>MAX_CHARS?" (long — the first part will be used)":""); }
+function setStatus(msg, err){ const s=$("status"); s.textContent=msg||""; s.className="status"+(err?" err":""); s.style.display=msg?"block":"none"; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function htmlToText(h){ try{ const d=new DOMParser().parseFromString(h,"text/html"); d.querySelectorAll("script,style,noscript").forEach(n=>n.remove()); return (d.body?.innerText||d.body?.textContent||"").replace(/\n{3,}/g,"\n\n").trim(); }catch(e){ return h; } }
+
+$("policy").addEventListener("input", updateCount);
+$("file").addEventListener("change", async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(f.size>3e6){ setStatus("That file is too large. Please paste the policy text instead.",true); return; }
+  let t=await f.text();
+  if(/\.html?$/i.test(f.name)||/<html|<body|<p[\s>]/i.test(t)) t=htmlToText(t);
+  $("policy").value=t; updateCount(); setStatus("");
+});
+$("clear").onclick=()=>{ $("policy").value=""; $("file").value=""; updateCount(); setStatus(""); };
+$("again").onclick=()=>{ $("result").style.display="none"; $("policy").value=""; $("file").value=""; updateCount(); window.scrollTo({top:0,behavior:"smooth"}); $("policy").focus(); };
+
+function buildPrompt(text, lang){
+  return `You are a consumer-rights explainer for the general public in India. Read the privacy policy / terms below and explain it so a person with a Class 8 education understands it.
+
+Write every text value in ${lang}${lang==="English"?"":" (use simple everyday words; keep common terms like app, data, UPI, OTP, DPDP in English if that is how people say them)"}. Short sentences. No legal jargon. Be specific to THIS document: name actual data types, partners, durations, fees. Never invent anything that is not in the text; if something is not mentioned, leave that list empty. If the text is not a policy or terms document, set "not_a_policy" to true.
+
+Return ONLY a JSON object with exactly these keys:
+{
+ "not_a_policy": false,
+ "app_name": "name of the company/app if stated, else empty string",
+ "verdict": "one or two sentences: the most important thing a user should know",
+ "risk_level": "Low" | "Medium" | "High",
+ "risk_reason": "one sentence why",
+ "red_flags": [{"point":"short headline","why":"why it matters to the user, 1 sentence"}],
+ "data_collected": ["..."],
+ "how_used": ["..."],
+ "shared_with": ["..."],
+ "money_and_auto_renewal": ["fees, subscriptions, auto-debit, refunds, cancellation terms"],
+ "your_rights": ["rights the policy gives the user"],
+ "how_to_stop_or_delete": ["concrete steps or contacts to withdraw consent, opt out, delete the account, or complain (grievance officer email etc.)"],
+ "dpdp_check": ["2-4 simple points on whether it appears to meet India's DPDP Act, 2023 basics: clear notice, consent withdrawal as easy as giving it, grievance officer contact, data deletion, children's data. Say 'appears missing' rather than accusing."],
+ "questions_to_ask": ["2-3 questions the user can email the company"]
+}
+risk_level guide: High = sells/shares data widely for ads, collects sensitive data (location, contacts, biometrics, financial) without clear need, keeps data indefinitely, hard to delete, hidden auto-renewal, forced arbitration abroad. Low = collects little, no selling, easy deletion. Keep each list to at most 6 items, each item under 25 words. At most 5 red flags, most serious first.
+
+DOCUMENT:
+"""
+${text}
+"""`;
+}
+
+function parseJSON(raw){
+  if(raw && typeof raw==="object") return raw;
+  const s=String(raw||""); const a=s.indexOf("{"), b=s.lastIndexOf("}");
+  if(a<0||b<=a) throw new Error("bad");
+  return JSON.parse(s.slice(a,b+1));
+}
+
+$("go").onclick = async ()=>{
+  if(busy) return;
+  let text=$("policy").value.trim();
+  if(words(text)<60){ setStatus("Please paste the full policy text (at least a few paragraphs).",true); return; }
+  if(!sample){ setStatus("The AI summariser isn't available in this view. Open the page while signed in to Claude.",true); return; }
+  if(text.length>MAX_CHARS) text=text.slice(0,MAX_CHARS);
+  const lang=$("lang").value;
+  busy=true; $("go").disabled=true; $("result").style.display="none";
+  setStatus(lang==="Hindi"?"पढ़ रहे हैं… 20–40 सेकंड लगेंगे।":lang==="Marathi"?"वाचत आहोत… 20–40 सेकंद लागतील.":"Reading the policy… this takes 20–40 seconds.");
+  try{
+    const prompt=buildPrompt(text,lang);
+    let data;
+    if(typeof sample.json==="function"){
+      try{ data=await sample.json(prompt,{modelTier:"default"}); }
+      catch(e){ if(e&&e.code) throw e; const r=await sample(prompt,{modelTier:"default"}); data=parseJSON(r.text); }
+    } else { const r=await sample(prompt,{modelTier:"default"}); data=parseJSON(r.text); }
+    data=parseJSON(data);
+    if(data.not_a_policy){ setStatus("This doesn't look like a privacy policy or terms document. Please paste the policy text.",true); return; }
+    lastResult={data,lang}; render(data,lang); setStatus("");
+  }catch(e){
+    const code=e&&e.code;
+    if(code==="not_granted") setStatus("Permission to use the AI was not given. Click the button again and allow it to continue.",true);
+    else if(code==="rate_limited") setStatus("Too many requests right now. Please wait a minute and try again.",true);
+    else setStatus("Something went wrong while reading the policy. Please try again, or paste a shorter part.",true);
+  }finally{ busy=false; $("go").disabled=false; }
+};
+
+function list(arr, L){
+  arr=(Array.isArray(arr)?arr:[]).filter(Boolean);
+  return arr.length?"<ul>"+arr.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":'<p class="empty">'+esc(L.none)+'</p>';
+}
+function render(d, lang){
+  const L=LABELS[lang]||LABELS.English;
+  document.querySelectorAll("[data-t]").forEach(n=>n.textContent=L[n.dataset.t]);
+  $("r-app").textContent=d.app_name||"Summary";
+  $("r-verdict").textContent=d.verdict||"";
+  const lvl=["Low","Medium","High"].includes(d.risk_level)?d.risk_level:"Medium";
+  $("r-badge").className="badge "+lvl; $("r-level").textContent=L[lvl]; $("r-levelLabel").textContent=L.risk;
+  $("r-reason").textContent=d.risk_reason||"";
+  const flags=(Array.isArray(d.red_flags)?d.red_flags:[]).filter(f=>f&&(f.point||f.why));
+  $("r-flags").innerHTML=flags.length?flags.map(f=>`<div class="flag"><b>${esc(f.point)}</b><span>${esc(f.why)}</span></div>`).join(""):'<p class="empty">'+esc(L.noflags)+'</p>';
+  $("r-grid").innerHTML=SECTIONS.map(([k,lab,ic])=>`<div class="card sec"><h3><span class="ic">${ic}</span>${esc(L[lab])}</h3>${list(d[k],L)}</div>`).join("");
+  $("result").style.display="block";
+  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+$("copy").onclick=async ()=>{
+  if(!lastResult) return;
+  const {data:d,lang}=lastResult, L=LABELS[lang]||LABELS.English;
+  let out=`${d.app_name||"Policy"} — ${L.risk}: ${L[d.risk_level]||d.risk_level}\n${d.verdict||""}\n\n${L.flags}:\n`;
+  (d.red_flags||[]).forEach(f=>out+=`• ${f.point} — ${f.why}\n`);
+  SECTIONS.forEach(([k,lab])=>{ const a=d[k]||[]; if(a.length){ out+=`\n${L[lab]}:\n`+a.map(x=>"• "+x).join("\n")+"\n"; } });
+  out+="\n— Policy Saral by AdvExtropian (general information, not legal advice)";
+  try{ await navigator.clipboard.writeText(out); $("copy").textContent="Copied ✓"; setTimeout(()=>$("copy").textContent="Copy summary",1800); }
+  catch(e){ setStatus("Copy was blocked by the browser. Select the text and copy it manually.",true); }
+};
+
+updateCount();
+(async()=>{
+  for(let i=0;i<40 && !(window.claude&&window.claude.use);i++) await new Promise(r=>setTimeout(r,250));
+  try{ sample = window.claude && window.claude.use ? await window.claude.use("sample") : null; }catch(e){ sample=null; }
+  if(!sample){ $("unavail").style.display="block"; }
+})();
+</script>
+</body>
+</html>
